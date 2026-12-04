@@ -49,7 +49,7 @@
             <th class="px-4 py-3 font-semibold">User</th>
             <th class="px-4 py-3 font-semibold">Network</th>
             <th class="px-4 py-3 font-semibold text-right">Amount</th>
-            <th class="px-4 py-3 font-semibold">Addresses</th>
+            <th class="px-4 py-3 font-semibold">Deposit address</th>
             <th class="px-4 py-3 font-semibold">Proof</th>
             <th class="px-4 py-3 font-semibold">Status</th>
             <th class="px-4 py-3 font-semibold text-right">Action</th>
@@ -78,18 +78,10 @@
               <div class="mt-0.5 text-xs text-gray-400">Credit {{ row.expected_amount | number: '1.2-4' }} · Fee {{ row.fee | number: '1.2-4' }}</div>
             </td>
             <td class="px-4 py-3.5 align-middle">
-              <div class="flex flex-col gap-1">
-              @if (row.source_address) {
-              <button type="button" (click)="copy(row.source_address)" [title]="row.source_address" class="group flex items-center gap-2 whitespace-nowrap text-left hover:text-red-600">
-                <span class="w-11 shrink-0 text-sm text-gray-500">From</span><span class="font-mono text-[15px] font-medium text-gray-900">{{ short(row.source_address) }}</span>
-                <i class="fa-regular fa-copy text-sm text-gray-400 group-hover:text-red-500"></i>
-              </button>
-              }
               <button type="button" (click)="copy(row.destination_address)" [title]="row.destination_address" class="group flex items-center gap-2 whitespace-nowrap text-left hover:text-red-600">
-                <span class="w-11 shrink-0 text-sm text-gray-500">To</span><span class="font-mono text-[15px] font-medium text-gray-900">{{ short(row.destination_address) }}</span>
+                <span class="font-mono text-[15px] font-medium text-gray-900">{{ short(row.destination_address) }}</span>
                 <i class="fa-regular fa-copy text-sm text-gray-400 group-hover:text-red-500"></i>
               </button>
-              </div>
             </td>
             <td class="px-4 py-3.5 align-middle whitespace-nowrap">
               <button type="button" *ngIf="row.image_urls?.length; else noProof" (click)="preview.set(row.image_urls)" class="cursor-zoom-in" title="View the payment proof">

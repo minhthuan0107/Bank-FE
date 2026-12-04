@@ -124,10 +124,7 @@ export class DepositOrdersComponent implements OnDestroy {
         { label: 'Sent', value: `${order.amount} ${order.currency} (${order.network})`, strong: true },
         { label: 'Fee', value: `${order.fee} ${order.currency}` },
         { label: 'To credit', value: `${order.expected_amount} USD`, strong: true },
-        ...(order.source_address
-          ? [{ label: 'From (user)', value: order.source_address, mono: true }]
-          : []),
-        { label: 'To (ours)', value: order.destination_address, mono: true },
+        { label: 'Deposit address', value: order.destination_address, mono: true },
       ],
       images: order.image_urls ?? [],
     });
