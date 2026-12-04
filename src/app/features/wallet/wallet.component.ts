@@ -88,8 +88,6 @@ export class WalletComponent {
   private pendingWalletAction: (() => void) | null = null;
   currency: Stablecoin = Stablecoin.USDT;
   Stablecoin = Stablecoin;
-  depositCurrency: Stablecoin = Stablecoin.USDT;
-  depositNetwork: CryptoNetwork = CryptoNetwork.TRC20;
   readonly proofTypes = PROOF_IMAGE_TYPES;
 
   WithdrawOrderStatus = WithdrawOrderStatus;
@@ -109,15 +107,9 @@ export class WalletComponent {
     return this.amount < min ? `Minimum top up is ${min} USD` : '';
   }
 
-  get depositNetworks(): CryptoNetwork[] {
-    return this.depositCurrency === Stablecoin.USDC
-      ? [CryptoNetwork.BASE, CryptoNetwork.BEP20]
-      : [CryptoNetwork.TRC20, CryptoNetwork.BEP20];
-  }
-
-  onDepositCurrencyChange(currency: Stablecoin) {
-    this.depositCurrency = currency;
-    this.depositNetwork = this.depositNetworks[0];
+  /** The address an admin entered for this user; top up is blocked without it. */
+  get depositAddress() {
+    return this.walletStore.depositConfig()?.deposit_address ?? null;
   }
 
   ngOnInit() {
@@ -204,11 +196,7 @@ export class WalletComponent {
 
     this.walletFacade
       // The order must match the address the user was shown.
-      .createDepositOrder({
-        amount: this.amount,
-        currency: preview.currency,
-        network: preview.network as CryptoNetwork,
-      })
+      .createDepositOrder({ amount: this.amount })
       .pipe(
         switchMap((res) => {
           orderCreated = true;
@@ -268,13 +256,8 @@ export class WalletComponent {
   }
 
   openPaymentModal(): void {
-    if (this.amountError) return;
-    const request = {
-      amount: this.amount,
-      currency: this.depositCurrency,
-      network: this.depositNetwork,
-    };
-    this.walletFacade.previewDeposit(request, () => {
+    if (this.amountError || !this.depositAddress) return;
+    this.walletFacade.previewDeposit({ amount: this.amount }, () => {
       this.seconds = 3600;
       this.countdown.set('60:00');
       this.showPaymentModal = true;

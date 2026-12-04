@@ -1,17 +1,27 @@
-import { Stablecoin } from '../../../wallet/types/wallet.type';
+import { AssignedDepositAddress, CryptoNetwork, Stablecoin } from '../../../wallet/types/wallet.type';
 
-export interface CreateDepositAddressRequest {
+/** Body of PUT admin/deposit-addresses/users/{userId}: creates or replaces the address. */
+export interface SaveUserDepositAddressRequest {
   currency: Stablecoin;
-  network: string;
+  network: CryptoNetwork;
   address: string;
 }
 
-export interface DepositAddressResponse {
-  id: number;
-  currency: Stablecoin;
-  network: string;
-  address: string;
-  status: string;
+export interface UserDepositAddressResponse {
+  user_id: number;
+  username: string;
+  email: string;
+  status: string | null;
+  /** Null until an admin enters an address for this user. */
+  deposit_address: AssignedDepositAddress | null;
+}
+
+export interface UserDepositAddressPageResponse {
+  items: UserDepositAddressResponse[];
+  page: number;
+  size: number;
+  total_size: number;
+  has_next: boolean;
 }
 
 export interface CreateDepositSettingsRequest {

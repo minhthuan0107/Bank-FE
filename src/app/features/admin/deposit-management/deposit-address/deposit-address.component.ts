@@ -1,114 +1,133 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
-import Swal from 'sweetalert2';
-import { Stablecoin } from '../../../wallet/types/wallet.type';
+import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
+import { CryptoNetwork, Stablecoin } from '../../../wallet/types/wallet.type';
 import { DepositAdressFacade } from '../facades/deposit-address.facade';
-import { DepositAddressResponse } from '../type/deposit-management.type';
+import { UserDepositAddressResponse } from '../type/deposit-management.type';
 
-// The combinations the backend accepts.
-const NETWORKS: Record<string, { value: string; label: string }[]> = {
-  USDT: [
-    { value: 'TRC20', label: 'Tron (TRC20)' },
-    { value: 'BEP20', label: 'BNB Smart Chain (BEP20)' },
-  ],
-  USDC: [
-    { value: 'BASE', label: 'Base' },
-    { value: 'BEP20', label: 'BNB Smart Chain (BEP20)' },
-  ],
+type AssignedFilter = '' | 'true' | 'false';
+
+// The networks the backend accepts for each currency.
+const NETWORKS: Record<string, CryptoNetwork[]> = {
+  [Stablecoin.USDT]: [CryptoNetwork.TRC20, CryptoNetwork.BEP20],
+  [Stablecoin.USDC]: [CryptoNetwork.BASE, CryptoNetwork.BEP20],
 };
 
 @Component({
   selector: 'app-deposit-address-component',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, PaginationComponent],
   templateUrl: './deposit-address.component.html',
 })
-export class DepositAddressComponent {
+export class DepositAddressComponent implements OnInit {
   private fb = inject(FormBuilder);
   private facade = inject(DepositAdressFacade);
   private toast = inject(ToastrService);
 
-  addresses = signal<DepositAddressResponse[]>([]);
+  readonly Stablecoin = Stablecoin;
+
+  users = signal<UserDepositAddressResponse[]>([]);
+  total = signal(0);
   loading = signal(true);
   saving = signal(false);
 
+  page = 1;
+  pageSize = 10;
+  keyword = '';
+  assigned: AssignedFilter = '';
+
+  /** The user whose address is being entered or edited. */
+  editing = signal<UserDepositAddressResponse | null>(null);
+
   form = this.fb.nonNullable.group({
     currency: [Stablecoin.USDT as Stablecoin, Validators.required],
-    network: ['TRC20', Validators.required],
+    network: [CryptoNetwork.TRC20 as CryptoNetwork, Validators.required],
     address: ['', [Validators.required, Validators.maxLength(255)]],
   });
 
-  get networks() {
+  get networks(): CryptoNetwork[] {
     return NETWORKS[this.form.controls.currency.value] ?? [];
   }
 
-  /** Only one address per currency and network is allowed. */
-  get networkTaken(): boolean {
-    const { currency, network } = this.form.getRawValue();
-    return this.addresses().some((item) => item.currency === currency && item.network === network);
-  }
-
   ngOnInit() {
-    this.form.controls.currency.valueChanges.subscribe(() =>
-      this.form.controls.network.setValue(this.networks[0]?.value ?? ''),
-    );
+    this.form.controls.currency.valueChanges.subscribe(() => {
+      if (!this.networks.includes(this.form.controls.network.value)) {
+        this.form.controls.network.setValue(this.networks[0]);
+      }
+    });
     this.load();
   }
 
   load() {
     this.loading.set(true);
+    const assigned = this.assigned === '' ? undefined : this.assigned === 'true';
     this.facade
-      .getDepositAddresses()
+      .getUsers(this.page - 1, this.pageSize, this.keyword.trim() || undefined, assigned)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (res) => this.addresses.set(res.data),
-        error: (err) => this.toast.error(err?.error?.message || 'Unable to load addresses'),
+        next: (res) => {
+          this.users.set(res.data.items);
+          this.total.set(res.data.total_size);
+        },
+        error: (err) => this.toast.error(err?.error?.message || 'Unable to load users'),
       });
   }
 
-  onSubmit() {
+  search() {
+    this.page = 1;
+    this.load();
+  }
+
+  onPageChange(page: number) {
+    this.page = page;
+    this.load();
+  }
+
+  onPageSizeChange(size: number) {
+    this.pageSize = size;
+    this.page = 1;
+    this.load();
+  }
+
+  openEditor(user: UserDepositAddressResponse) {
+    const current = user.deposit_address;
+    this.form.reset({
+      currency: current?.currency ?? Stablecoin.USDT,
+      network: current?.network ?? CryptoNetwork.TRC20,
+      address: current?.address ?? '',
+    });
+    this.editing.set(user);
+  }
+
+  closeEditor() {
+    if (this.saving()) return;
+    this.editing.set(null);
+  }
+
+  save() {
+    const user = this.editing();
     const value = this.form.getRawValue();
     const address = value.address.trim();
-    if (this.form.invalid || !address || this.networkTaken || this.saving()) {
+    if (!user || this.form.invalid || !address || this.saving()) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.saving.set(true);
     this.facade
-      .createDepositAddress({ ...value, address })
+      .saveUserAddress(user.user_id, { ...value, address })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => {
-          this.toast.success('Deposit address added');
-          this.form.controls.address.reset('');
-          this.load();
+        next: (res) => {
+          this.users.update((list) => list.map((item) => (item.user_id === user.user_id ? res.data : item)));
+          this.toast.success(user.deposit_address ? 'Deposit address updated' : 'Deposit address added');
+          this.editing.set(null);
         },
-        error: (err) => this.toast.error(err?.error?.message || 'Unable to add the address'),
+        error: (err) => this.toast.error(err?.error?.message || 'Unable to save the address'),
       });
-  }
-
-  async remove(item: DepositAddressResponse) {
-    const answer = await Swal.fire({
-      icon: 'warning',
-      title: `Delete the ${item.currency} ${item.network} address?`,
-      text: `Users can no longer deposit ${item.currency} on ${item.network} until a new address is added.`,
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      confirmButtonColor: '#dc2626',
-    });
-    if (!answer.isConfirmed) return;
-
-    this.facade.deleteDepositAddress(item.id).subscribe({
-      next: () => {
-        this.toast.success('Deposit address deleted');
-        this.load();
-      },
-      error: (err) => this.toast.error(err?.error?.message || 'Unable to delete the address'),
-    });
   }
 
   copy(address: string) {
