@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { DepositAddressService } from '../services/deposit-address.service';
-import { CreateDepositAddressRequest } from '../type/deposit-management.type';
+import { SaveUserDepositAddressRequest } from '../type/deposit-management.type';
 
 @Injectable({
   providedIn: 'root',
@@ -8,15 +8,11 @@ import { CreateDepositAddressRequest } from '../type/deposit-management.type';
 export class DepositAdressFacade {
   private depositAdressService = inject(DepositAddressService);
 
-  getDepositAddresses() {
-    return this.depositAdressService.getDepositAddresses();
+  getUsers(page: number, size: number, keyword?: string, assigned?: boolean) {
+    return this.depositAdressService.getUsers(page, size, keyword, assigned);
   }
 
-  deleteDepositAddress(id: number) {
-    return this.depositAdressService.deleteDepositAddress(id);
-  }
-
-  createDepositAddress(request: CreateDepositAddressRequest) {
-    return this.depositAdressService.createDepositAddress(request);
+  saveUserAddress(userId: number, request: SaveUserDepositAddressRequest) {
+    return this.depositAdressService.saveUserAddress(userId, request);
   }
 }

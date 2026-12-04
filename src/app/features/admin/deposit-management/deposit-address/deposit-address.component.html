@@ -1,70 +1,135 @@
 <div class="flex w-full flex-col gap-y-4">
-  <!-- ADD -->
-  <div class="rounded-xl border border-gray-200 bg-white">
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
     <div class="border-b border-gray-200 px-5 py-4">
-      <h2 class="text-base font-bold text-gray-900">Add a receiving address</h2>
-      <p class="text-sm text-gray-500">Users send their deposits to these addresses. One address per currency and network.</p>
+      <h2 class="text-base font-bold text-gray-900">Deposit addresses</h2>
+      <p class="text-sm text-gray-500">Each user sends deposits to their own address. Users cannot top up until you enter one.</p>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-wrap items-end gap-4 px-5 py-4">
-      <div class="w-32">
-        <label for="currency" class="mb-1 block text-sm font-semibold text-gray-700">Currency</label>
-        <select id="currency" formControlName="currency" class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-white">
-          <option value="USDT">USDT</option>
-          <option value="USDC">USDC</option>
+    <form (ngSubmit)="search()" class="flex flex-wrap items-end gap-3 px-5 py-4">
+      <div class="min-w-[240px] flex-1">
+        <label for="deposit-user-search" class="mb-1 block text-sm font-semibold text-gray-700">Search</label>
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400"></i>
+          <input id="deposit-user-search" type="text" name="keyword" [(ngModel)]="keyword" placeholder="Username or email" autocomplete="off" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 pl-9" />
+        </div>
+      </div>
+      <div class="w-48">
+        <label for="deposit-user-assigned" class="mb-1 block text-sm font-semibold text-gray-700">Address</label>
+        <select id="deposit-user-assigned" name="assigned" [(ngModel)]="assigned" (ngModelChange)="search()" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+          <option value="">All users</option>
+          <option value="true">Has an address</option>
+          <option value="false">No address yet</option>
         </select>
       </div>
-      <div class="w-60">
-        <label for="network" class="mb-1 block text-sm font-semibold text-gray-700">Network</label>
-        <select id="network" formControlName="network" class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-white">
-          <option *ngFor="let network of networks" [value]="network.value">{{ network.label }}</option>
-        </select>
-      </div>
-      <div class="min-w-[280px] flex-1">
-        <label for="address" class="mb-1 block text-sm font-semibold text-gray-700">Address</label>
-        <input id="address" type="text" maxlength="255" autocomplete="off" formControlName="address" placeholder="Wallet address" class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 font-mono" />
-      </div>
-      <button type="submit" [disabled]="form.invalid || networkTaken || saving()" class="rounded-md bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 h-[42px]">{{ saving() ? 'Adding...' : 'Add address' }}</button>
-      <p *ngIf="networkTaken" class="w-full text-xs text-red-500">This currency and network already has an address. Delete it first to replace it.</p>
+      <button type="submit" class="h-[42px] rounded-md bg-red-600 px-5 text-sm font-medium text-white hover:bg-red-700">Search</button>
     </form>
   </div>
 
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
     <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-      <h3 class="text-base font-bold text-gray-900">Receiving addresses</h3>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">{{ addresses().length }} addresses</span>
-      </div>
+      <h3 class="text-base font-bold text-gray-900">Users</h3>
+      <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">{{ total() }} users</span>
     </div>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="border-y border-gray-200 bg-gray-50 text-xs text-gray-500">
           <tr>
-            <th class="px-4 py-3 font-semibold">Currency</th>
-            <th class="px-4 py-3 font-semibold">Network</th>
-            <th class="px-4 py-3 font-semibold">Address</th>
-            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3 font-semibold">User</th>
+            <th class="px-4 py-3 font-semibold">Email</th>
+            <th class="px-4 py-3 font-semibold">Deposit address</th>
+            <th class="px-4 py-3 font-semibold">Updated</th>
             <th class="px-4 py-3 font-semibold text-right">Action</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 text-gray-700">
-          <tr *ngFor="let item of addresses()" class="hover:bg-gray-50/70">
-            <td class="px-4 py-3.5 align-middle font-semibold text-gray-900">{{ item.currency }}</td>
-            <td class="px-4 py-3.5 align-middle"><span class="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">{{ item.network }}</span></td>
+          <tr *ngFor="let user of users()" class="hover:bg-gray-50/70">
             <td class="px-4 py-3.5 align-middle">
-              <button type="button" (click)="copy(item.address)" class="group flex items-center gap-2 break-all text-left hover:text-red-600">
-                <span class="font-mono text-[15px] font-medium text-gray-900">{{ item.address }}</span>
-                <i class="fa-regular fa-copy text-sm text-gray-400 group-hover:text-red-500"></i>
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-xs font-bold uppercase text-red-600">{{ user.username.charAt(0) }}</span>
+                <div>
+                  <div class="font-medium text-gray-900">{{ user.username }}</div>
+                  <div class="text-xs text-gray-400">ID {{ user.user_id }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 align-middle">{{ user.email }}</td>
+            <td class="px-4 py-3.5 align-middle">
+              <ng-container *ngIf="user.deposit_address as address; else notSet">
+                <div class="mb-1 flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-gray-900">{{ address.currency }}</span>
+                  <span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ address.network }}</span>
+                </div>
+                <button type="button" (click)="copy(address.address)" class="group flex items-center gap-2 break-all text-left hover:text-red-600">
+                  <span class="font-mono text-[13px] font-medium text-gray-900">{{ address.address }}</span>
+                  <i class="fa-regular fa-copy text-sm text-gray-400 group-hover:text-red-500"></i>
+                </button>
+              </ng-container>
+              <ng-template #notSet>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>Not set</span>
+              </ng-template>
+            </td>
+            <td class="px-4 py-3.5 align-middle whitespace-nowrap text-xs text-gray-500">{{ user.deposit_address?.updated_at ? (user.deposit_address?.updated_at | date: 'dd/MM/yyyy HH:mm') : '-' }}</td>
+            <td class="px-4 py-3.5 align-middle text-right">
+              <button type="button" (click)="openEditor(user)" class="rounded-lg border px-3 py-1.5 text-xs font-semibold" [ngClass]="user.deposit_address ? 'border-gray-200 text-gray-700 hover:bg-gray-50' : 'border-red-200 text-red-600 hover:bg-red-50'">
+                <i class="fa-solid mr-1" [ngClass]="user.deposit_address ? 'fa-pen' : 'fa-plus'"></i>{{ user.deposit_address ? 'Edit' : 'Add address' }}
               </button>
             </td>
-            <td class="px-4 py-3.5 align-middle"><span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="{'bg-green-50 text-green-700': item.status === 'ACTIVE', 'bg-gray-100 text-gray-600': item.status !== 'ACTIVE'}"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ item.status === 'ACTIVE' ? 'Active' : item.status }}</span></td>
-            <td class="px-4 py-3.5 align-middle text-right"><button type="button" (click)="remove(item)" class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Delete</button></td>
           </tr>
-          <tr *ngIf="addresses().length === 0">
-            <td colspan="5" class="p-10 text-center text-sm text-gray-400">{{ loading() ? 'Loading...' : 'No addresses yet. Users cannot deposit until one is added.' }}</td>
+          <tr *ngIf="users().length === 0">
+            <td colspan="5" class="p-10 text-center text-sm text-gray-400">{{ loading() ? 'Loading...' : 'No users found' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
+    <div class="border-t border-gray-100">
+      <app-pagination [page]="page" [pageSize]="pageSize" [totalItems]="total()" (pageChange)="onPageChange($event)" (pageSizeChange)="onPageSizeChange($event)"></app-pagination>
+    </div>
+  </div>
+</div>
+
+<!-- Enter or edit one user's address -->
+<div *ngIf="editing() as user" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" (click)="closeEditor()">
+  <div class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900">{{ user.deposit_address ? 'Edit deposit address' : 'Add deposit address' }}</h2>
+        <p class="mt-1 text-sm text-gray-500">For <span class="font-semibold text-gray-700">{{ user.username }}</span> ({{ user.email }})</p>
+      </div>
+      <button type="button" class="text-xl leading-none text-gray-400 hover:text-gray-700" [disabled]="saving()" aria-label="Close" (click)="closeEditor()">&times;</button>
+    </div>
+
+    <div class="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+      This user will send top ups to this address. Check the currency, network and address carefully.
+      <span *ngIf="user.deposit_address"> Orders already created keep the old address.</span>
+    </div>
+
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="save()">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="user-address-currency" class="mb-1 block text-sm font-medium text-gray-700">Currency</label>
+          <select id="user-address-currency" formControlName="currency" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+            <option [ngValue]="Stablecoin.USDT">USDT</option>
+            <option [ngValue]="Stablecoin.USDC">USDC</option>
+          </select>
+        </div>
+        <div>
+          <label for="user-address-network" class="mb-1 block text-sm font-medium text-gray-700">Network</label>
+          <select id="user-address-network" formControlName="network" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+            <option *ngFor="let network of networks" [ngValue]="network">{{ network }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="user-address-value" class="mb-1 block text-sm font-medium text-gray-700">Wallet address</label>
+        <input id="user-address-value" type="text" formControlName="address" maxlength="255" autocomplete="off" placeholder="Enter the wallet address" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 font-mono" />
+        <p *ngIf="form.controls.address.touched && form.controls.address.invalid" class="mt-1 text-xs text-red-500">Wallet address is required.</p>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button type="button" (click)="closeEditor()" [disabled]="saving()" class="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+        <button type="submit" [disabled]="saving()" class="rounded-md bg-red-600 px-5 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">{{ saving() ? 'Saving...' : 'Save' }}</button>
+      </div>
+    </form>
   </div>
 </div>

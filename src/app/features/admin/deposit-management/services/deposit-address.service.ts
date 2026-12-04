@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { BaseApiService } from '../../../../core/http/base-api.service';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../../../../core/auth/auth.request';
+import { BaseApiService } from '../../../../core/http/base-api.service';
 import {
-  CreateDepositAddressRequest,
-  DepositAddressResponse,
+  SaveUserDepositAddressRequest,
+  UserDepositAddressPageResponse,
+  UserDepositAddressResponse,
 } from '../type/deposit-management.type';
 
 @Injectable({
@@ -13,17 +14,20 @@ import {
 export class DepositAddressService extends BaseApiService {
   protected override resource = 'admin/deposit-addresses';
 
-  getDepositAddresses(): Observable<ApiResponse<DepositAddressResponse[]>> {
-    return this.get('');
+  /** page starts at 0. assigned filters users with or without an address. */
+  getUsers(
+    page: number,
+    size: number,
+    keyword?: string,
+    assigned?: boolean,
+  ): Observable<ApiResponse<UserDepositAddressPageResponse>> {
+    return this.get('/users', this.buildPageParams(page, size, { keyword, assigned }));
   }
 
-  deleteDepositAddress(id: number): Observable<ApiResponse<void>> {
-    return this.delete(`/${id}`);
-  }
-
-  createDepositAddress(
-    request: CreateDepositAddressRequest,
-  ): Observable<ApiResponse<DepositAddressResponse>> {
-    return this.post('/created', request);
+  saveUserAddress(
+    userId: number,
+    request: SaveUserDepositAddressRequest,
+  ): Observable<ApiResponse<UserDepositAddressResponse>> {
+    return this.put(`/users/${userId}`, request);
   }
 }
