@@ -99,12 +99,6 @@ export class DepositOrdersComponent implements OnDestroy {
     this.load();
   }
 
-  /** Keeps both ends of an address, which is what people compare. */
-  short(value: string | null | undefined): string {
-    if (!value) return '-';
-    return value.length > 16 ? `${value.slice(0, 6)}…${value.slice(-6)}` : value;
-  }
-
   copy(value: string) {
     navigator.clipboard.writeText(value);
     this.toast.success('Copied to clipboard');
