@@ -99,12 +99,6 @@ export class DepositOrdersComponent implements OnDestroy {
     this.load();
   }
 
-  /** Keeps both ends of an address, which is what people compare. */
-  short(value: string | null | undefined): string {
-    if (!value) return '-';
-    return value.length > 16 ? `${value.slice(0, 6)}…${value.slice(-6)}` : value;
-  }
-
   copy(value: string) {
     navigator.clipboard.writeText(value);
     this.toast.success('Copied to clipboard');
@@ -124,10 +118,7 @@ export class DepositOrdersComponent implements OnDestroy {
         { label: 'Sent', value: `${order.amount} ${order.currency} (${order.network})`, strong: true },
         { label: 'Fee', value: `${order.fee} ${order.currency}` },
         { label: 'To credit', value: `${order.expected_amount} USD`, strong: true },
-        ...(order.source_address
-          ? [{ label: 'From (user)', value: order.source_address, mono: true }]
-          : []),
-        { label: 'To (ours)', value: order.destination_address, mono: true },
+        { label: 'Deposit address', value: order.destination_address, mono: true },
       ],
       images: order.image_urls ?? [],
     });
