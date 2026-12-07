@@ -122,26 +122,6 @@ export enum CardStatus {
   CANCELED = 'CANCELED',
 }
 
-export interface CardListResponse {
-  id: number;
-  masked_card: string;
-  brand: CardBrand;
-  name: string;
-  currency: string;
-  status: CardStatus;
-  remaining_amount: number;
-  created_at: string;
-  note: string;
-}
-
-export interface CardPageResponse {
-  items: CardListResponse[];
-  page: number;
-  size: number;
-  total_size: number;
-  has_next: boolean;
-}
-
 export interface BalanceResponse {
   wallet_balance: number;
   card_balance: number;
