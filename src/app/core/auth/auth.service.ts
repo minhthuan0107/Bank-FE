@@ -18,8 +18,9 @@ import { SigninResponse } from './auth.request';
 export class AuthService extends BaseApiService {
   protected override resource = 'auth';
 
+  /** The server also sets the refresh token cookie. */
   signIn(data: UserSigninRequest) {
-    return this.post<SigninResponse>(`/signin`, data);
+    return this.post<SigninResponse>(`/signin`, data, { withCredentials: true });
   }
 
   /** Emails a sign-in code; the server sends it only if the password is correct. */
@@ -31,12 +32,9 @@ export class AuthService extends BaseApiService {
     return this.post<ApiResponse<any>>('/signup', data);
   }
 
-  refreshToken(refreshToken: string | '') {
-    return this.post<SigninResponse>(`/refresh-token`, null, {
-      headers: {
-        'X-Refresh-Token': refreshToken,
-      },
-    });
+  /** Sends the HttpOnly refresh token cookie and returns a new access token. */
+  refreshToken() {
+    return this.post<SigninResponse>(`/refresh-token`, null, { withCredentials: true });
   }
 
   loginWithGoogle(idToken: string, deviceId: string): Observable<SigninResponse> {
@@ -47,13 +45,9 @@ export class AuthService extends BaseApiService {
     return this.post<SigninResponse>(`/signin/google`, {}, { headers });
   }
 
-  saveTokens(tokens: { access_token: string; refresh_token: string }) {
-    localStorage.setItem('accessToken', tokens.access_token);
-    localStorage.setItem('refreshToken', tokens.refresh_token);
-  }
-
+  /** Also clears the refresh token cookie. */
   logout(): Observable<ApiResponse<void>> {
-    return this.post('/logout');
+    return this.post('/logout', null, { withCredentials: true });
   }
 
   resetPassword(request: ResetPasswordRequest): Observable<ApiResponse<any>> {

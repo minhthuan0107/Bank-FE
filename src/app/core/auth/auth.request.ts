@@ -31,9 +31,9 @@ export interface ApiResponse<T> {
   status: number;
 }
 
+// The refresh token comes only as an HttpOnly cookie.
 export interface TokenResponse {
   access_token: string;
-  refresh_token: string;
 }
 
 export interface SigninResponse {

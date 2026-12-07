@@ -107,7 +107,7 @@ export class AdminLoginComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (res) => {
-          this.authStore.setTokens(res.tokens.access_token, res.tokens.refresh_token);
+          this.authStore.setAccessToken(res.tokens.access_token);
           this.router.navigate(['/admin']);
         },
         error: (err) => {
