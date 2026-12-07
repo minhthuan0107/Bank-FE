@@ -52,6 +52,7 @@ export abstract class BaseApiService {
       params?:
         | HttpParams
         | { [param: string]: string | number | boolean | readonly (string | number | boolean)[] };
+      withCredentials?: boolean;
     },
   ): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}/${this.resource}${url}`, body ?? null, options);

@@ -17,7 +17,8 @@ export class AdminAuthService extends BaseApiService {
   protected override resource = 'admin/auth';
 
   signIn(data: AdminSigninRequest) {
-    return this.post<SigninResponse>(`/signin`, data);
+    // The server also sets the refresh token cookie.
+    return this.post<SigninResponse>(`/signin`, data, { withCredentials: true });
   }
 
   requestLoginOtp(data: AdminLoginOtpRequest): Observable<ApiResponse<null>> {

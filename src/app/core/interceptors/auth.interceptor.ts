@@ -57,10 +57,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         if (!isRefreshing) {
           isRefreshing = true;
 
-          return authService.refreshToken(authStore.refreshToken()).pipe(
+          return authService.refreshToken().pipe(
             switchMap((res) => {
               isRefreshing = false;
-              authStore.setTokens(res.tokens.access_token, res.tokens.refresh_token);
+              authStore.setAccessToken(res.tokens.access_token);
 
               const retryReq = req.clone({
                 setHeaders: {
